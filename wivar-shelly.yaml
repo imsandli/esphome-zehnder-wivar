@@ -180,14 +180,24 @@ sensor:
     # firmware about 2% low. Current and power keep the defaults: the heater's steady power matched the Shelly
     # firmware's history within about 1%.
     voltage_reference: 14357
+    # Voltage, current and frequency only on a real change or every 5 min: at 5 s each they wrote ~17k rows a
+    # day into Home Assistant's database. Power keeps the 5 s for the heating detection and the energy counter.
     voltage:
       name: "Heater voltage"
       web_server: {sorting_group_id: heater, sorting_weight: 3}
       entity_category: diagnostic
+      filters:
+        - or:
+            - delta: 2.0
+            - throttle: 300s
     current:
       name: "Heater current"
       web_server: {sorting_group_id: heater, sorting_weight: 4}
       entity_category: diagnostic
+      filters:
+        - or:
+            - delta: 0.1
+            - throttle: 300s
     power:
       name: "Heater power"
       web_server: {sorting_group_id: heater, sorting_weight: 1}
@@ -203,6 +213,10 @@ sensor:
       name: "Mains frequency"
       web_server: {sorting_group_id: heater, sorting_weight: 5}
       entity_category: diagnostic
+      filters:
+        - or:
+            - delta: 0.05
+            - throttle: 300s
 
   # Board temperature (NTC on GPIO3), like the stock firmware's device temperature.
   - platform: adc
