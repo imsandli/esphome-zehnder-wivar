@@ -4,6 +4,7 @@
 #include "esphome/core/log.h"
 
 #include <algorithm>
+#include <cstdio>
 
 #ifdef USE_TIME_TIMEZONE
 #include "esphome/components/time/posix_tz.h"
@@ -321,8 +322,9 @@ void ZehnderWivar::on_run_state(const proto::RunState &rs) {
       this->mode_select_->publish_state((size_t) index);
   }
   this->publish_schedule_();
-  this->run_mode_ = rs.standby ? "Standby" : str_sprintf("%s / %s", proto::run_mode_name(rs.run_mode),
-                                                        proto::temp_mode_name(rs.temp_mode));
+  this->run_mode_ = rs.standby ? std::string("Standby")
+                               : std::string(proto::run_mode_name(rs.run_mode)) + " / " +
+                                     proto::temp_mode_name(rs.temp_mode);
   if (this->run_mode_text_sensor_ != nullptr)
     this->run_mode_text_sensor_->publish_state(this->run_mode_);
 }
@@ -346,10 +348,14 @@ void ZehnderWivar::on_errors(const std::vector<uint32_t> &codes) {
 }
 
 void ZehnderWivar::on_version(uint32_t version, bool tested) {
-  if (this->firmware_text_sensor_ != nullptr)
-    this->firmware_text_sensor_->publish_state(str_sprintf(
-        "%u.%u.%u (0x%06X)%s", (unsigned) ((version >> 16) & 0xFF), (unsigned) ((version >> 8) & 0xFF),
-        (unsigned) (version & 0xFF), (unsigned) version, tested ? "" : " untested"));
+  if (this->firmware_text_sensor_ != nullptr) {
+    // snprintf, not ESPHome's str_sprintf: ESPHome 2026.11 removed it.
+    char buf[40];
+    snprintf(buf, sizeof(buf), "%u.%u.%u (0x%06X)%s", (unsigned) ((version >> 16) & 0xFF),
+             (unsigned) ((version >> 8) & 0xFF), (unsigned) (version & 0xFF), (unsigned) version,
+             tested ? "" : " untested");
+    this->firmware_text_sensor_->publish_state(buf);
+  }
   if (this->firmware_untested_binary_sensor_ != nullptr)
     this->firmware_untested_binary_sensor_->publish_state(!tested);
 }
